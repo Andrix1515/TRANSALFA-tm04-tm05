@@ -52,6 +52,23 @@ npm run dev
 
 El importador valida el orden y nombres originales, límites de Huancayo, WGS84 y los conteos antes de guardar. Configura un User-Agent identificable y un contacto válido antes de usar la búsqueda Nominatim; las consultas están limitadas y cacheadas en `backend/data/geo_cache/`. MapLibre carga el estilo oscuro de CARTO y requiere conexión a internet para el mapa base. Los cambios del editor y las geometrías OSRM se guardan en `backend/data/geographic_routes.json`.
 
+### Publicar en Render y Vercel
+
+Despliega el repositorio como **Web Service** en Render usando la raíz del proyecto:
+
+- Build command: `pip install -r backend/requirements.txt`
+- Start command: `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
+
+En Render configura `CORS_ORIGINS` con el dominio de Vercel, por ejemplo `https://tu-app.vercel.app`.
+Despliega también la raíz del repositorio en Vercel con el preset Vite y define
+`VITE_API_BASE_URL` con la URL pública del servicio Render, sin `/` al final. Después de
+cambiar esa variable, vuelve a desplegar Vercel. El archivo `vercel.json` habilita las rutas
+directas de la SPA.
+
+Los escenarios personalizados y las ediciones geográficas se escriben en archivos locales.
+En un servicio alojado, esos cambios pueden perderse al reiniciar o volver a desplegar; para
+conservarlos de forma fiable hace falta almacenamiento persistente.
+
 ### API geográfica
 
 - `GET /api/v1/routes/geographic`: rutas, fuentes, paraderos, segmentos y estados.

@@ -8,6 +8,8 @@ import type {
   SolvedModeResult,
 } from '../types';
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+
 export interface SolveOptimizationRequest {
   scenarioId: string;
   mode: OptimizationModeId;
@@ -15,12 +17,12 @@ export interface SolveOptimizationRequest {
 }
 
 export const FASTAPI_ENDPOINTS = {
-  health: '/api/v1/health',
-  baseParameters: '/api/v1/parameters/base',
-  auditedResults: '/api/v1/optimization/audited',
-  solveMode: '/api/v1/optimization/solve',
-  solveSuite: '/api/v1/optimization/solve-suite',
-  scenarios: '/api/v1/scenarios',
+  health: `${API_BASE_URL}/api/v1/health`,
+  baseParameters: `${API_BASE_URL}/api/v1/parameters/base`,
+  auditedResults: `${API_BASE_URL}/api/v1/optimization/audited`,
+  solveMode: `${API_BASE_URL}/api/v1/optimization/solve`,
+  solveSuite: `${API_BASE_URL}/api/v1/optimization/solve-suite`,
+  scenarios: `${API_BASE_URL}/api/v1/scenarios`,
 } as const;
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {

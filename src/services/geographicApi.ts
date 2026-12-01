@@ -5,7 +5,8 @@ import type {
   RouteGeometryCollection,
 } from '../types/geographic';
 
-const BASE = '/api/v1/routes';
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+const BASE = `${API_BASE_URL}/api/v1/routes`;
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
