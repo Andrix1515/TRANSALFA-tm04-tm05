@@ -1,0 +1,81 @@
+MODEL:
+TITLE Trans Alfa - Programacion operativa de la flota (PL y PLM);
+
+SETS:
+  TIPO / COUNTY, ROSA, COASTER / : UNID, PLAZAS, KMGAL, MANT;
+  RUTA / R1, R2, R3, R4 / : DIST, VEL, DUR, ROT, DEM, FMIN, BAN;
+  BANDA / 1..2 / : HDIS;
+  TXR( TIPO, RUTA ) : X, Q, C, M;
+ENDSETS
+
+DATA:
+  ! Flota (estimada) y caracteristicas por modelo;
+  UNID   = 40 28 22;
+  PLAZAS = 31 29 29;
+  KMGAL  = 17 14 15;
+  MANT   = 0.35 0.40 0.38;
+
+  ! Rutas-franja: R1 = TM-04 valle, R2 = TM-04 punta, R3 = TM-05 valle, R4 = TM-05 punta;
+  DIST = 46 46 26 26;
+  VEL  = 17 14 17 14;
+  ROT  = 3.0 4.2 3.0 4.0;
+  DEM  = 7000 12500 8000 10500;
+  FMIN = 19 50 19 50;
+  BAN  = 1 2 1 2;
+
+  ! Horas utiles por unidad: franja 1 = valle, franja 2 = punta;
+  HDIS = 9 5;
+
+  ! Tarifa: S/ 2.00 general y S/ 1.00 estudiantes con carne (30 % de pasajeros);
+  TG   = 2.00;
+  TE   = 1.00;
+  PEST = 0.30;
+
+  ! Parametros escalares;
+  DIESEL = 20;
+  TASA   = 3;
+  HCOND  = 800;
+  CAJA   = 17800;
+ENDDATA
+
+CALC:
+  ! Tarifa promedio ponderada = 1.70;
+  TARIFA = TG * ( 1 - PEST ) + TE * PEST;
+  @FOR( RUTA( j ): DUR( j ) = DIST( j ) / VEL( j ) );
+  @FOR( TXR( i, j ):
+    Q( i, j ) = PLAZAS( i ) * ROT( j );
+    C( i, j ) = ( DIESEL / KMGAL( i ) + MANT( i ) ) * DIST( j ) + TASA;
+    M( i, j ) = TARIFA * Q( i, j ) - C( i, j );
+  );
+ENDCALC
+
+! Funcion objetivo: margen de contribucion diario (S/);
+MAX = @SUM( TXR( i, j ): M( i, j ) * X( i, j ) );
+
+! (1)-(6) Horas por modelo y franja horaria;
+@FOR( TIPO( i ):
+  @FOR( BANDA( b ):
+    @SUM( RUTA( j ) | BAN( j ) #EQ# b: DUR( j ) * X( i, j ) ) <= HDIS( b ) * UNID( i );
+  );
+);
+
+! (7) Horas de conductor;
+@SUM( TXR( i, j ): DUR( j ) * X( i, j ) ) <= HCOND;
+
+! (8) Caja diaria para costos variables;
+@SUM( TXR( i, j ): C( i, j ) * X( i, j ) ) <= CAJA;
+
+! (9)-(12) Demanda maxima por ruta-franja;
+@FOR( RUTA( j ): @SUM( TIPO( i ): Q( i, j ) * X( i, j ) ) <= DEM( j ) );
+
+! (13)-(16) Frecuencia minima por ruta-franja;
+@FOR( RUTA( j ): @SUM( TIPO( i ): X( i, j ) ) >= FMIN( j ) );
+
+! --- MODOS DE EJECUCION ENTERA ---
+! 1) Tal como esta (ambas lineas comentadas): entrega la relajacion continua LP (Z = 38,999.16).
+! 2) Activar SOLO la primera linea: entrega el optimo entero verdadero PLM/MILP (Z = 38,956.28).
+! 3) Activar AMBAS lineas: entrega el plan entero operativo de 6 combinaciones activas (Z = 38,878.07).
+! @FOR( TXR( i, j ): @GIN( X( i, j ) ) );
+! @FOR( TXR( i, j ) | i #GT# 1 #AND# j #NE# 2: X( i, j ) = 0 );
+
+END
